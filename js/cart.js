@@ -67,9 +67,9 @@
         krispi:     { name: 'Mati Krispi',           price: 24.00, img: 'Platos de La Mati/mati-krispi.webp' },
         francesa:   { name: 'Salchipapa Francesa',   price: 20.00, img: 'Platos de La Mati/Salchipapa Francesa.webp' },
         andina:     { name: 'Salchipapa Andina',     price: 17.00, img: 'Platos transparentes/7.webp' },
-        combo:      { name: 'Combo Familia Mati',    price: 65.00, img: 'Combos%20FLYERS/COMBO%20FAMILIAR%201.webp', combo: true },
-        combo2:     { name: 'Combo Familia Mati 2',  price: 69.00, img: 'Combos%20FLYERS/COMBO%20FAMILIAR%202.webp', combo: true },
-        'chicha-1l': { name: 'Chicha Morada 1 L',    price: 4.00,  img: 'FOTO DE CHICHA DE MAIZ MORADO DE 1 LITRO.webp', noSauce: true },
+        combo:      { name: 'Combo Familia Mati',    price: 68.00, img: 'Combos%20FLYERS/COMBO%20FAMILIAR%201.webp', combo: true },
+        combo2:     { name: 'Combo Familia Mati 2',  price: 73.00, img: 'Combos%20FLYERS/COMBO%20FAMILIAR%202.webp', combo: true },
+        'chicha-1l': { name: 'Chicha Morada 1 L',    price: 3.00,  img: 'FOTO DE CHICHA DE MAIZ MORADO DE 1 LITRO.webp', noSauce: true },
       };
 
       const FREE_CLASICAS   = 3;
