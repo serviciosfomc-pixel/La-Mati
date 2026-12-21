@@ -1,0 +1,20 @@
+# Archivos internos: no deben publicarse en el sitio
+.git
+.github
+.claude
+.netlify
+.vscode
+CARPETA 1
+La Mati -Restaurant Menu
+Claude.md
+memory.md
+*.py
+*.md
+*.pdf
+*.docx
+*.log
+*.bak
+*.sql
+*.zip
+.env
+.env.*
