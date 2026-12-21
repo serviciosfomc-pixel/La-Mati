@@ -59,17 +59,17 @@
       const WHATSAPP  = '51980912958';
 
       const PRODUCTS = {
-        clasica:    { name: 'Salchipapa Clásica',    price: 14.00, img: 'Platos de La Mati/clasica.png' },
-        royal:      { name: 'SalchiRoyal Especial',  price: 16.50, img: 'Platos transparentes/4.png' },
-        americana:  { name: 'Salchipapa Americana',  price: 17.00, img: 'Platos transparentes/6.png' },
-        pollo:      { name: 'Salchipollo',           price: 16.00, img: 'Platos transparentes/2.png' },
-        arequip:    { name: 'La Mixta',              price: 17.50, img: 'Platos de La Mati/la mixta.jpeg' },
-        krispi:     { name: 'Mati Krispi',           price: 24.00, img: 'Platos de La Mati/mati-krispi.jpg' },
-        francesa:   { name: 'Salchipapa Francesa',   price: 20.00, img: 'Platos de La Mati/Salchipapa Francesa.png' },
-        andina:     { name: 'Salchipapa Andina',     price: 17.00, img: 'Platos transparentes/7.png' },
-        combo:      { name: 'Combo Familia Mati',    price: 65.00, img: 'Combos%20FLYERS/COMBO%20FAMILIAR%201.jpeg', combo: true },
-        combo2:     { name: 'Combo Familia Mati 2',  price: 69.00, img: 'Combos%20FLYERS/COMBO%20FAMILIAR%202.jpeg', combo: true },
-        'chicha-1l': { name: 'Chicha Morada 1 L',    price: 4.00,  img: 'FOTO DE CHICHA DE MAIZ MORADO DE 1 LITRO.png', noSauce: true },
+        clasica:    { name: 'Salchipapa Clásica',    price: 14.00, img: 'Platos de La Mati/clasica.webp' },
+        royal:      { name: 'SalchiRoyal Especial',  price: 16.50, img: 'Platos transparentes/4.webp' },
+        americana:  { name: 'Salchipapa Americana',  price: 17.00, img: 'Platos transparentes/6.webp' },
+        pollo:      { name: 'Salchipollo',           price: 16.00, img: 'Platos transparentes/2.webp' },
+        arequip:    { name: 'La Mixta',              price: 17.50, img: 'Platos de La Mati/la mixta.webp' },
+        krispi:     { name: 'Mati Krispi',           price: 24.00, img: 'Platos de La Mati/mati-krispi.webp' },
+        francesa:   { name: 'Salchipapa Francesa',   price: 20.00, img: 'Platos de La Mati/Salchipapa Francesa.webp' },
+        andina:     { name: 'Salchipapa Andina',     price: 17.00, img: 'Platos transparentes/7.webp' },
+        combo:      { name: 'Combo Familia Mati',    price: 65.00, img: 'Combos%20FLYERS/COMBO%20FAMILIAR%201.webp', combo: true },
+        combo2:     { name: 'Combo Familia Mati 2',  price: 69.00, img: 'Combos%20FLYERS/COMBO%20FAMILIAR%202.webp', combo: true },
+        'chicha-1l': { name: 'Chicha Morada 1 L',    price: 4.00,  img: 'FOTO DE CHICHA DE MAIZ MORADO DE 1 LITRO.webp', noSauce: true },
       };
 
       const FREE_CLASICAS   = 3;
@@ -87,18 +87,18 @@
 
       const SALSAS = {
         clasicas: [
-          { id: 'mayonesa', name: 'Mayonesa',          img: 'Salsas de La Mati/mayonesa.jpeg' },
-          { id: 'ketchup',  name: 'Ketchup',            img: 'Salsas de La Mati/ketchup.png' },
-          { id: 'mostaza',  name: 'Mostaza',            img: 'Salsas de La Mati/mostaza.png' },
-          { id: 'aji',      name: 'Ají Mati',           img: 'Salsas de La Mati/aji.png' },
+          { id: 'mayonesa', name: 'Mayonesa',          img: 'Salsas de La Mati/mayonesa.webp' },
+          { id: 'ketchup',  name: 'Ketchup',            img: 'Salsas de La Mati/ketchup.webp' },
+          { id: 'mostaza',  name: 'Mostaza',            img: 'Salsas de La Mati/mostaza.webp' },
+          { id: 'aji',      name: 'Ají Mati',           img: 'Salsas de La Mati/aji.webp' },
         ],
         especiales: [
-          { id: 'honey',    name: 'Honey Mustard',       img: 'Salsas de La Mati/honey.png' },
-          { id: 'palta',    name: 'Palta',               img: 'Salsas de La Mati/palta.png' },
-          { id: 'aceituna', name: 'Aceituna',             img: 'Salsas de La Mati/aceituna.png' },
-          { id: 'pimenton', name: 'Pimentón Ahumado',    img: 'Salsas de La Mati/Pimentopn ahumado.png' },
-          { id: 'especial', name: 'Especial de la Casa', img: 'Salsas de La Mati/especial de la casa.png' },
-          { id: 'bigmati',  name: 'Big Mati',             img: 'Salsas de La Mati/big mati.jpeg' },
+          { id: 'honey',    name: 'Honey Mustard',       img: 'Salsas de La Mati/honey.webp' },
+          { id: 'palta',    name: 'Palta',               img: 'Salsas de La Mati/palta.webp' },
+          { id: 'aceituna', name: 'Aceituna',             img: 'Salsas de La Mati/aceituna.webp' },
+          { id: 'pimenton', name: 'Pimentón Ahumado',    img: 'Salsas de La Mati/Pimentopn ahumado.webp' },
+          { id: 'especial', name: 'Especial de la Casa', img: 'Salsas de La Mati/especial de la casa.webp' },
+          { id: 'bigmati',  name: 'Big Mati',             img: 'Salsas de La Mati/big mati.webp' },
         ]
       };
 
@@ -203,7 +203,7 @@
         } else {
           bodyEl.innerHTML = cart.map(item => `
             <div class="cart-item" data-id="${escapeHtml(item.id)}">
-              <div class="cart-item-img"><img src="${escapeHtml(item.img)}" alt=""></div>
+              <div class="cart-item-img"><img src="${escapeHtml(item.img)}" alt="" loading="lazy" decoding="async"></div>
               <div class="cart-item-info">
                 <h4>${escapeHtml(item.name)}</h4>
                 <span class="price">${fmt(item.price * item.qty)}</span>
