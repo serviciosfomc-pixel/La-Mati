@@ -340,7 +340,9 @@ async function cloudPull(){const since=cloud.cursor?new Date(new Date(cloud.curs
 const arrOf=k=>({user:S.users,cat:S.cats,product:S.products,sauce:S.sauces,table:S.tables,order:S.orders,ticket:S.tickets,customer:S.customers,reservation:S.reservations,shift:S.shifts,inv_item:S.inv.items})[k];
 function upsertArr(arr,d){const o=arr.find(x=>x.id===d.id);if(o){for(const x of Object.keys(o))delete o[x];Object.assign(o,d)}else arr.push(d)}
 function applyDoc(r){const k=r.kind,id=r.id,d=r.data||{},key=k+'|'+id;cloud.applying=true;
-  try{if(r.deleted){delete cloud.sent[key];if(k==='recipe')delete S.inv.recipes[id];else{const a=arrOf(k);if(a){const i=a.findIndex(x=>x.id===id);if(i>=0)a.splice(i,1)}}
+  try{if(r.deleted){if(k==='cfg'||k==='rules'){cloud.sent[key]=docHash(k,k==='cfg'?cfgDoc():S.sauceRules);return} /* la configuración nunca se borra en el equipo */
+      if(k==='inv_move'||k==='log'){const a=k==='log'?S.log:S.inv.moves;const i=a.findIndex(x=>x.id===id);if(i>=0)a.splice(i,1);cloud.sent[key]='borrado';return}
+      delete cloud.sent[key];if(k==='recipe')delete S.inv.recipes[id];else{const a=arrOf(k);if(a){const i=a.findIndex(x=>x.id===id);if(i>=0)a.splice(i,1)}}
       if(k==='user'&&cur&&cur.id===id){cur=null;showLogin()}return}
     cloud.sent[key]=docHash(k,d);
     if(k==='cfg'){const keep={};LOCAL_CFG.forEach(x=>{if(S.cfg[x]!==undefined)keep[x]=S.cfg[x]});S.cfg=Object.assign({},d,keep)}
@@ -371,7 +373,7 @@ function assignNum(obj,counter,seqKey){if(!cloud.on||!cloud.ready)return;cloudNe
 
 /* ── Primera conexión de un equipo ── */
 async function cloudConnect(email,pw){const j=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:pw},auth:false});setSess(j);await cloudFirstSync()}
-async function cloudFirstSync(){const rows=await fetchRows('1970-01-01T00:00:00Z');const hasData=rows.some(r=>r.kind==='cfg'&&!r.deleted);
+async function cloudFirstSync(){const rows=await fetchRows('1970-01-01T00:00:00Z');const live=k=>rows.some(r=>r.kind===k&&!r.deleted);const hasData=live('cfg')&&live('user')&&live('product'); /* restos sueltos (sin usuarios o productos) no cuentan como datos */
   cloud.sent={};cloud.known={};cloud.outbox=[];cloud.cursor='';
   if(hasData){/* la nube manda: este equipo toma los datos compartidos (se conservan sus ajustes de impresora) */
     const local={};LOCAL_CFG.forEach(x=>{if(S&&S.cfg&&S.cfg[x]!==undefined)local[x]=S.cfg[x]});
@@ -438,6 +440,11 @@ const NAV=[['mesas','🍽️','Mesas'],['pedido','🧾','Pedidos'],['cocina','�
 
 function showLogin(){
   $('#app').hidden=true;const L=$('#login');L.hidden=false;let pin='';
+  if(!S.users.length){L.replaceChildren(h('div',{class:'pinbox'},h('h1',null,'La ',h('b',null,'Mati')),
+    h('p',{style:{margin:'14px 0'}},'Este equipo todavía no tiene usuarios. Si ya conectó la PC de caja, se descargarán en unos segundos.'),
+    cloud.on?h('button',{class:'btn pri',style:{width:'100%'},on:{click:()=>{cloudDisconnect();location.reload()}}},'Volver a conectar este equipo'):null,
+    h('p',{class:'muted',style:{fontSize:'.8rem',marginTop:'10px'}},'Conecte primero la PC de caja: ella sube el catálogo, las mesas y los usuarios.')));
+    const t=setInterval(()=>{if(S.users.length){clearInterval(t);showLogin()}},2000);return}
   const dots=h('div',{class:'dots','aria-hidden':'true'},[0,1,2,3].map(()=>h('i')));
   const live=h('p',{class:'muted','aria-live':'assertive'},'Ingrese su PIN de 4 dígitos');
   const paint=()=>[...dots.children].forEach((d,i)=>d.classList.toggle('f',i<pin.length));
