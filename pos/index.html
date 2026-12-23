@@ -142,6 +142,7 @@ const INV_HOJA=[['i_franck','Salchicha Frankfurt','kg',4],['i_papa','Papa','kg',
   ['i_pollo','Pollo (pechuga)','kg',2],['i_broaster','Pollo broaster (presas)','und',14],['i_huevo','Huevo','und',15],['i_arequip','Salchicha arequipeña','kg',1],['i_tocino','Tocino ahumado','und',10],
   ['i_finas','Chorizo finas hierbas','kg',1],['i_queso','Queso derretido','kg',1],['i_chicha','Chicha morada 1 L','und',6],
   ['i_caja','Caja para salchipapa','und',50],['i_cubiertos','Cubiertos descartables','und',50],['i_kraft','Bolsa kraft','und',50],['i_manteca','Papel manteca','und',50]];
+const VIEJOS_INV=/^(papa|frank|viena|pollo|huevo|queso|tocino|chorizo|arequip|krispi|chicha|s-.+)$/; /* insumos de prueba anteriores al inventario de la hoja */
 const SALSAS_HOJA=['mayonesa','ketchup','mostaza','aji','honey','palta','aceituna','pimenton','especial','bigmati'];
 function invHoja(sauces){return[...INV_HOJA,...(sauces||[]).map(s=>['i_s_'+s.id,'Salsa '+s.name,'kg',0.5])].map(([id,name,unit,min])=>({id,name,unit,stock:0,min,alerted:false,sinConteo:true}))}
 const EMP={i_caja:1,i_cubiertos:1,i_kraft:1,i_manteca:1}; /* empaque por plato */
@@ -210,7 +211,8 @@ function migrate(){S.tickets=S.tickets||[];S.rev=S.rev||1;if(S.rev<2){
   if(S.rev<6){S.cfg.printBold=false;S.rev=6;saveNow()}
   if(S.rev<7){S.printJobs=S.printJobs||[];S.rev=7;saveNow()}
   if(S.rev<8){if(!S.inv.items.some(i=>i.id.startsWith('i_'))){S.inv.items=invHoja(S.sauces);const r=clone(REC_HOJA);for(const p of S.products)if(!(p.id in r))r[p.id]=S.inv.recipes[p.id]&&Object.keys(S.inv.recipes[p.id]).every(k=>k.startsWith('i_'))?S.inv.recipes[p.id]:{};S.inv.recipes=r}S.rev=8;saveNow()}
-  S.printJobs=(S.printJobs||[]).filter(j=>Date.now()-j.at<2*864e5)}
+  S.printJobs=(S.printJobs||[]).filter(j=>Date.now()-j.at<2*864e5);
+  if(S.inv.items.some(i=>i.id.startsWith('i_'))&&S.inv.items.some(i=>VIEJOS_INV.test(i.id))){S.inv.items=S.inv.items.filter(i=>!VIEJOS_INV.test(i.id));saveNow()}} /* limpia insumos viejos que hayan quedado */
 
 /* ── Catálogo / salsas ── */
 const prod=id=>S.products.find(p=>p.id===id);
@@ -366,6 +368,7 @@ function applyDoc(r){const k=r.kind,id=r.id,d=r.data||{},key=k+'|'+id;cloud.appl
     if(k==='cfg'){const keep={};LOCAL_CFG.forEach(x=>{if(S.cfg[x]!==undefined)keep[x]=S.cfg[x]});S.cfg=Object.assign({},d,keep)}
     else if(k==='rules')S.sauceRules=d;
     else if(k==='recipe')S.inv.recipes[id]=d;
+    else if(k==='inv_item'&&VIEJOS_INV.test(id)&&S.inv.items.some(i=>i.id.startsWith('i_'))){/* insumo viejo de un equipo desactualizado: se ignora */}
     else if(k==='inv_item'){const pend=cloud.outbox.filter(e=>e.t==='stock'&&e.item===id).reduce((s,e)=>s+e.delta,0);const prev=invItem(id);upsertArr(S.inv.items,{...d,stock:Math.round(((+d.stock||0)+pend)*100)/100,alerted:prev?!!prev.alerted:false})}
     else if(k==='inv_move'){if(!S.inv.moves.some(m=>m.id===id)){S.inv.moves.push(d);S.inv.moves.sort((a,b)=>b.t-a.t);if(S.inv.moves.length>1500)S.inv.moves.length=1500}}
     else if(k==='log'){if(!S.log.some(l=>l.id===id)){S.log.push(d);S.log.sort((a,b)=>b.t-a.t);if(S.log.length>500)S.log.length=500}}
