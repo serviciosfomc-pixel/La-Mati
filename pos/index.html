@@ -411,8 +411,9 @@ function showConnect(reconnect){$('#app').hidden=true;const L=$('#login');L.hidd
   setTimeout(()=>(em.value?pw:em).focus(),50)}
 
 /* ── Una sola ventana del POS por equipo (evita que dos ventanas se pisen los datos) ── */
-const TAB_ID=uid('w');
+const TAB_ID=(()=>{try{let v=sessionStorage.getItem('lamati_pos_tab');if(!v){v=uid('w');sessionStorage.setItem('lamati_pos_tab',v)}return v}catch(e){return uid('w')}})(); // la misma pestaña conserva su identidad al recargar
 function claimWindow(){localStorage.setItem(C_OWNER,JSON.stringify({id:TAB_ID,t:Date.now()}))}
+window.addEventListener('pagehide',()=>{try{const o=JSON.parse(localStorage.getItem(C_OWNER)||'null');if(o&&o.id===TAB_ID)localStorage.removeItem(C_OWNER)}catch(e){}});
 function windowBusy(){try{const o=JSON.parse(localStorage.getItem(C_OWNER)||'null');return o&&o.id!==TAB_ID&&Date.now()-o.t<12000}catch(e){return false}}
 function blockWindow(){clearTimeout(cloud.timer);cloud.ready=false;$('#modals').replaceChildren();$('#app').hidden=true;const L=$('#login');L.hidden=false;
   L.replaceChildren(h('div',{class:'pinbox'},h('h1',null,'La ',h('b',null,'Mati')),h('p',{style:{margin:'14px 0'}},'El POS ya está abierto en otra ventana de este equipo.'),

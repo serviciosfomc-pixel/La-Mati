@@ -39,7 +39,7 @@
       ]
     },
     {
-      "source": "/pos(/.*)?",
+      "source": "/pos(/(?!sw\\.js$).*)?",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -83,8 +83,20 @@
       "source": "/pos/sw.js",
       "headers": [
         {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; connect-src 'self'"
+        },
+        {
           "key": "Cache-Control",
           "value": "no-cache"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     },
