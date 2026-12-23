@@ -136,6 +136,24 @@ function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,150)}
 function saveNow(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar: almacenamiento lleno. Exporte un respaldo.','bad')}if(typeof cloudDiffSoon==='function')cloudDiffSoon()}
 function hashPin(pin){let a=0x811c9dc5;const s='lamati|'+pin+'|pos';for(let r=0;r<64;r++)for(let i=0;i<s.length;i++){a^=s.charCodeAt(i)+r;a=Math.imul(a,16777619)>>>0}return a.toString(16)} // protección local básica, no criptográfica
 
+/* ── Insumos y recetas según la hoja "Costeo de Platos" (unidades de la hoja: kg, lt, und) ── */
+const SAUCE_DOSE=0.04; /* kg de cada crema elegida por plato (hoja: 0.04 kg por crema) */
+const INV_HOJA=[['i_franck','Salchicha Frankfurt','kg',4],['i_papa','Papa','kg',12],['i_papanat','Papa nativa','kg',3],['i_aceite','Aceite','lt',3],['i_sal','Sal','kg',0.5],
+  ['i_pollo','Pollo (pechuga)','kg',2],['i_broaster','Pollo broaster (presas)','und',14],['i_huevo','Huevo','und',15],['i_arequip','Salchicha arequipeña','kg',1],['i_tocino','Tocino ahumado','und',10],
+  ['i_finas','Chorizo finas hierbas','kg',1],['i_queso','Queso derretido','kg',1],['i_chicha','Chicha morada 1 L','und',6],
+  ['i_caja','Caja para salchipapa','und',50],['i_cubiertos','Cubiertos descartables','und',50],['i_kraft','Bolsa kraft','und',50],['i_manteca','Papel manteca','und',50]];
+const SALSAS_HOJA=['mayonesa','ketchup','mostaza','aji','honey','palta','aceituna','pimenton','especial','bigmati'];
+function invHoja(sauces){return[...INV_HOJA,...(sauces||[]).map(s=>['i_s_'+s.id,'Salsa '+s.name,'kg',0.5])].map(([id,name,unit,min])=>({id,name,unit,stock:0,min,alerted:false,sinConteo:true}))}
+const EMP={i_caja:1,i_cubiertos:1,i_kraft:1,i_manteca:1}; /* empaque por plato */
+const BASE=(x={})=>({i_franck:0.15,i_papa:0.45,i_aceite:0.08,i_sal:0.005,...EMP,...x});
+const REC_HOJA={clasica:BASE(),pollo:BASE({i_pollo:0.09}),royal:BASE({i_pollo:0.08,i_huevo:1}),americana:BASE({i_huevo:1,i_tocino:2}),
+  andina:BASE({i_aceite:0.083,i_pollo:0.08,i_finas:0.12}),francesa:BASE({i_pollo:0.08,i_tocino:1,i_queso:0.1}),
+  mixta:{i_franck:0.15,i_papanat:0.45,i_aceite:0.083,i_sal:0.005,i_arequip:0.1,i_finas:0.1,...EMP},krispi:BASE({i_broaster:7}),
+  combo1:{i_franck:0.6,i_papa:1.35,i_papanat:0.45,i_aceite:0.323,i_sal:0.02,i_pollo:0.17,i_arequip:0.1,i_tocino:1,i_finas:0.1,i_queso:0.1,i_caja:4,i_cubiertos:4,i_kraft:4,i_manteca:4,i_chicha:2},
+  combo2:{i_franck:0.6,i_papa:1.8,i_aceite:0.323,i_sal:0.02,i_pollo:0.24,i_huevo:2,i_tocino:3,i_finas:0.12,i_queso:0.1,i_caja:4,i_cubiertos:4,i_kraft:4,i_manteca:4,i_chicha:2},
+  chicha1l:{i_chicha:1},lunes:BASE({i_chicha:1}),
+  'x-queso':{i_queso:0.1},'x-chorizo':{i_finas:0.1},'x-huevo':{i_huevo:1},'x-arequip':{i_arequip:0.1},'x-frank':{i_franck:0.1},'x-papa':{i_papa:0.15},'x-cremas':{}};
+
 /* ── Datos iniciales (catálogo según la carta de la web; todo editable) ── */
 function seed(){
   const P=(id,name,cat,price,o={})=>({id,name,cat,price,active:true,sauces:'none',lunesOnly:false,desc:'',...o});
@@ -161,13 +179,9 @@ function seed(){
     ['honey','Honey Mustard','esp'],['palta','Palta','esp'],['aceituna','Aceituna','esp'],['pimenton','Pimentón Ahumado','esp'],['especial','Especial de la Casa','esp'],['bigmati','Big Mati','esp']].map(([id,name,type])=>({id,name,type}));
   const tables=[];const z=(zone,pre,seats,x0,y0,n,cols)=>{for(let i=0;i<n;i++)tables.push({id:uid('t'),name:pre+(i+1),seats:seats[i%seats.length],zone,x:x0+(i%cols)*140,y:y0+Math.floor(i/cols)*118})};
   z('Salón','M',[2,2,4,4,4,6],20,20,6,3);z('Terraza','T',[4,4,2],20,20,3,3);z('Barra','B',[1],20,20,4,4);
-  const inv=[['papa','Papa nativa','g',40000,8000],['frank','Salchicha Frankfurt','unid',120,30],['viena','Salchicha viena','unid',60,15],['pollo','Pollo desmenuzado','g',6000,1500],['huevo','Huevo','unid',90,24],['queso','Queso','g',3000,600],['tocino','Tocino','g',1500,400],['chorizo','Chorizo finas hierbas','unid',50,12],['arequip','Salchicha arequipeña','g',3000,600],['krispi','Pollo broaster (porción)','porc',40,10],['chicha','Chicha morada 1 L','unid',30,8],
-    ...sauces.map(s=>['s-'+s.id,'Salsa '+s.name,'porc',80,20])].map(([id,name,unit,stock,min])=>({id,name,unit,stock,min,alerted:false}));
-  const R=(papa,frank,extra={})=>({papa,frank,...extra});
-  const rec={clasica:R(350,2),pollo:R(350,2,{pollo:80}),mixta:R(350,1,{viena:1}),andina:R(350,1,{chorizo:1,pollo:60}),royal:R(350,1,{pollo:80,huevo:1}),americana:R(350,1,{tocino:40,huevo:1}),francesa:R(350,1,{pollo:80,queso:60}),krispi:R(350,1,{krispi:1}),
-    combo1:R(1400,6,{pollo:160,chicha:2}),combo2:R(1400,6,{pollo:160,huevo:2,chicha:2}),chicha1l:{chicha:1},lunes:R(350,2,{chicha:1}),
-    'x-queso':{queso:60},'x-chorizo':{chorizo:1},'x-huevo':{huevo:1},'x-arequip':{arequip:100}};
-  return{v:1,rev:7,
+  const inv=invHoja(sauces);
+  const rec=clone(REC_HOJA);
+  return{v:1,rev:8,
     cfg:{name:'La Mati',tagline:'Salchipapería · Arequipa',ruc:'20610692096',address:'Arequipa, Perú',phone:'',currency:'S/',igv:18,tips:[0,5,10],ptsPerSol:0.1,ptsRedeemAt:100,ptsRedeemValue:500,
       yapeNumber:'',yapeQR:QR_DEFAULT.yape,plinNumber:'',plinQR:QR_DEFAULT.plin,serieB:'B001',serieF:'F001',corrB:0,corrF:0,paper:58,printWidth:46,printOffset:0,printFont:12,printMono:false,printBold:false,autoPrint:true,printKitchen:false,
       delivery:{Cayma:300,Yanahuara:300,'Cerro Colorado':400,Cercado:250},zones:['Salón','Terraza','Barra'],demoPins:true},
@@ -195,6 +209,7 @@ function migrate(){S.tickets=S.tickets||[];S.rev=S.rev||1;if(S.rev<2){
   if(S.rev<5){const c=S.cfg;if(c.printWidth==null)c.printWidth=c.paper===80?72:46;if(c.printOffset==null)c.printOffset=0;if(c.printFont==null)c.printFont=12;if(c.printMono==null)c.printMono=false;S.rev=5;saveNow()}
   if(S.rev<6){S.cfg.printBold=false;S.rev=6;saveNow()}
   if(S.rev<7){S.printJobs=S.printJobs||[];S.rev=7;saveNow()}
+  if(S.rev<8){if(!S.inv.items.some(i=>i.id.startsWith('i_'))){S.inv.items=invHoja(S.sauces);const r=clone(REC_HOJA);for(const p of S.products)if(!(p.id in r))r[p.id]=S.inv.recipes[p.id]&&Object.keys(S.inv.recipes[p.id]).every(k=>k.startsWith('i_'))?S.inv.recipes[p.id]:{};S.inv.recipes=r}S.rev=8;saveNow()}
   S.printJobs=(S.printJobs||[]).filter(j=>Date.now()-j.at<2*864e5)}
 
 /* ── Catálogo / salsas ── */
@@ -221,13 +236,13 @@ function totals(o){
 
 /* ── Inventario ── */
 function needs(pid,salsas,qty){const m={};const rc=S.inv.recipes[pid]||{};for(const k in rc)m[k]=(m[k]||0)+rc[k]*qty;
-  if(salsas){[...salsas.cls,...salsas.esp].forEach(id=>{m['s-'+id]=(m['s-'+id]||0)+qty})}return m}
+  if(salsas){[...salsas.cls,...salsas.esp].forEach(id=>{const k=invItem('i_s_'+id)?'i_s_'+id:'s-'+id;m[k]=Math.round(((m[k]||0)+(k.startsWith('i_s_')?SAUCE_DOSE:1)*qty)*1000)/1000})}return m}
 const invItem=id=>S.inv.items.find(i=>i.id===id);
-function missing(pid,qty=1,salsas){const n=needs(pid,salsas,qty);return Object.keys(n).filter(k=>{const i=invItem(k);return i&&i.stock<n[k]})}
+function missing(pid,qty=1,salsas){const n=needs(pid,salsas,qty);return Object.keys(n).filter(k=>{const i=invItem(k);return i&&!i.sinConteo&&i.stock<n[k]})}
 const soldOut=pid=>missing(pid,1).length>0;
-function stockMove(itemId,delta,type,note){const i=invItem(itemId);if(!i)return;i.stock=Math.round((i.stock+delta)*100)/100;if(typeof queueStock==='function'&&delta)queueStock(itemId,delta);S.inv.moves.unshift({id:uid('m'),t:Date.now(),item:itemId,delta,type,note:note||'',by:cur&&cur.name});if(S.inv.moves.length>1500)S.inv.moves.length=1500;
-  if(i.stock<=i.min&&!i.alerted){i.alerted=true;toast(`Stock bajo: ${i.name} (${num(i.stock)} ${i.unit})`,i.stock<=0?'bad':'warn')}else if(i.stock>i.min&&i.alerted)i.alerted=false}
-const lowItems=()=>S.inv.items.filter(i=>i.stock<=i.min);
+function stockMove(itemId,delta,type,note){const i=invItem(itemId);if(!i)return;i.stock=Math.round((i.stock+delta)*1000)/1000;if(type==='ajuste'||type==='compra')i.sinConteo=false;if(typeof queueStock==='function'&&delta)queueStock(itemId,delta);S.inv.moves.unshift({id:uid('m'),t:Date.now(),item:itemId,delta,type,note:note||'',by:cur&&cur.name});if(S.inv.moves.length>1500)S.inv.moves.length=1500;
+  if(!i.sinConteo&&i.stock<=i.min&&!i.alerted){i.alerted=true;toast(`Stock bajo: ${i.name} (${num(i.stock)} ${i.unit})`,i.stock<=0?'bad':'warn')}else if(i.stock>i.min&&i.alerted)i.alerted=false}
+const lowItems=()=>S.inv.items.filter(i=>!i.sinConteo&&i.stock<=i.min);
 
 /* ── Auth / permisos ── */
 let cur=null;
@@ -607,7 +622,7 @@ function discountDlg(o){const tp=h('select',null,h('option',{value:'pct',selecte
       if(pct>10&&!await needAdmin(`descuento de ${num(pct,1)} %`))return;o.discount={type:tp.value,value:tp.value==='pct'?val:toC(val),reason:why.value.trim().slice(0,60)};audit('descuento','#'+o.num+' '+num(pct,1)+'%');mm.close();render()}}},'Aplicar')]})}
 function sendKitchen(o){const its=o.items.filter(i=>i.qty>i.sent);if(!its.length)return;
   const need={};its.forEach(it=>{const n=needs(it.pid,it.salsas,it.qty-it.sent);for(const k in n)need[k]=(need[k]||0)+n[k]});
-  const miss=Object.keys(need).filter(k=>{const i=invItem(k);return i&&i.stock<need[k]});if(miss.length)return toast('Stock insuficiente: '+miss.map(k=>invItem(k).name).join(', '),'bad');
+  const miss=Object.keys(need).filter(k=>{const i=invItem(k);return i&&!i.sinConteo&&i.stock<need[k]});if(miss.length)return toast('Stock insuficiente: '+miss.map(k=>invItem(k).name).join(', '),'bad');
   const tk={id:uid('k'),num:++S.seq.ticket,orderId:o.id,label:orderLabel(o),items:[],status:'pendiente',at:Date.now(),upd:Date.now()};
   its.forEach(it=>{const q=it.qty-it.sent;const n=needs(it.pid,it.salsas,q);for(const k in n)stockMove(k,-n[k],'venta','Pedido #'+o.num);
     tk.items.push({name:it.name,qty:q,salsas:it.salsas?[...it.salsas.cls,...it.salsas.esp].map(sauceName):null,note:it.note});it.sent=it.qty});
@@ -770,17 +785,25 @@ function printArqueo(sh){const s=sh.summary||shiftSummary(sh);printHTML(h('div',
   h('table',null,tRow('Efectivo esperado',fmt(s.expected)),sh.closedAt?tRow('Efectivo contado',fmt(sh.counted)):null,sh.closedAt?tRow('DIFERENCIA',fmt(sh.diff)):null)))}
 /* ═══════════ Inventario ═══════════ */
 function vInv(m){const isAdm=cur.role==='admin';
-  m.append(h('div',{class:'page-h'},h('h2',null,'Inventario'),h('div',{class:'row'},isAdm?h('button',{class:'btn',on:{click:()=>editInvItem()}},'+ Insumo'):null,isAdm?h('button',{class:'btn',on:{click:recipesDlg}},'Recetas por plato'):null)));
+  m.append(h('div',{class:'page-h'},h('h2',null,'Inventario'),h('div',{class:'row'},h('button',{class:'btn pri',id:'btn-conteo',on:{click:conteoDlg}},'📝 Conteo de inventario'),h('button',{class:'btn',on:{click:printConteo}},'🖨 Lista para contar'),isAdm?h('button',{class:'btn',on:{click:()=>editInvItem()}},'+ Insumo'):null,isAdm?h('button',{class:'btn',on:{click:recipesDlg}},'Recetas por plato'):null)));
   const low=lowItems();if(low.length)m.append(h('div',{class:'card',style:{borderColor:'#6b2a24',marginBottom:'12px'}},h('b',{class:'bad-t'},`⚠ ${low.length} insumo(s) en o bajo el mínimo: `),low.map(i=>i.name).join(', ')));
   const out=S.products.filter(p=>p.active&&soldOut(p.id));if(out.length)m.append(h('div',{class:'card',style:{marginBottom:'12px'}},h('b',null,'Platos agotados automáticamente: '),out.map(p=>p.name).join(', ')));
   const mv=(it,type)=>async()=>{const lab={compra:'Cantidad comprada (+)',merma:'Cantidad perdida (−)',ajuste:'Stock real contado (reemplaza)'}[type];const v=await askText(`${type[0].toUpperCase()+type.slice(1)} · ${it.name}`,`${lab} en ${it.unit}`,'',{type:'number'});if(v==null)return;const n=+String(v).replace(',','.');
     if(!isFinite(n)||n<0||(type!=='ajuste'&&n===0))return toast('Cantidad inválida','bad');const note=type==='compra'?'':(await askText('Motivo','Descripción','',{ph:type==='merma'?'Ej.: se quemó':'Ej.: conteo semanal'}))||'';
     stockMove(it.id,type==='compra'?n:type==='merma'?-n:n-it.stock,type,note.slice(0,80));audit(type,it.name);render()};
-  m.append(h('table',{class:'t'},h('thead',null,h('tr',null,['Insumo','Stock','Mínimo','Estado',''].map((x,i)=>h('th',{class:i===1||i===2?'n':''},x)))),h('tbody',null,S.inv.items.map(it=>{const st=it.stock<=0?['bad','Agotado']:it.stock<=it.min?['warn','Bajo']:it.stock<=it.min*1.5?['info','Atento']:['ok','OK'];
-    return h('tr',null,h('td',null,it.name),h('td',{class:'n'},num(it.stock,2)+' '+it.unit),h('td',{class:'n'},num(it.min)+' '+it.unit),h('td',null,h('span',{class:'chip '+st[0]},st[1])),
+  m.append(h('table',{class:'t'},h('thead',null,h('tr',null,['Insumo','Stock','Mínimo','Estado',''].map((x,i)=>h('th',{class:i===1||i===2?'n':''},x)))),h('tbody',null,S.inv.items.map(it=>{const st=it.sinConteo?['','Sin contar']:it.stock<=0?['bad','Agotado']:it.stock<=it.min?['warn','Bajo']:it.stock<=it.min*1.5?['info','Atento']:['ok','OK'];
+    return h('tr',null,h('td',null,it.name),h('td',{class:'n'},it.sinConteo?'—':num(it.stock,3)+' '+it.unit),h('td',{class:'n'},num(it.min)+' '+it.unit),h('td',null,h('span',{class:'chip '+st[0]},st[1])),
       h('td',{class:'n'},h('div',{class:'row',style:{justifyContent:'flex-end'}},h('button',{class:'btn sm',on:{click:mv(it,'compra')}},'+ Compra'),h('button',{class:'btn sm',on:{click:mv(it,'merma')}},'Merma'),isAdm?h('button',{class:'btn sm',on:{click:mv(it,'ajuste')}},'Ajuste'):null,isAdm?h('button',{class:'btn sm','aria-label':'Editar '+it.name,on:{click:()=>editInvItem(it)}},'✎'):null)))}))));
   m.append(h('h3',{style:{margin:'18px 0 8px'}},'Últimos movimientos'),h('table',{class:'t'},h('thead',null,h('tr',null,['Fecha','Insumo','Tipo','Cantidad','Detalle','Usuario'].map(x=>h('th',null,x)))),
     h('tbody',null,S.inv.moves.slice(0,60).map(x=>h('tr',null,h('td',null,dnice(x.t)),h('td',null,(invItem(x.item)||{name:'—'}).name),h('td',null,x.type),h('td',{class:x.delta<0?'bad-t':'ok-t'},x.delta?((x.delta>0?'+':'')+num(x.delta,2)):'—'),h('td',null,x.note),h('td',null,x.by||''))))))}
+function conteoDlg(){const ins={};const sc=S.inv.items.filter(i=>i.sinConteo).length;
+  const mm=modal({title:'Conteo de inventario',size:'w',body:h('div',null,h('p',{class:'muted'},`Escriba lo que hay HOY de cada insumo (en su unidad). Deje vacío lo que no contó. ${sc?sc+' insumo(s) todavía sin contar.':''}`),
+    h('table',{class:'t'},h('tbody',null,S.inv.items.map(i=>h('tr',null,h('td',null,i.name),h('td',{class:'muted'},i.sinConteo?'sin contar':'sistema: '+num(i.stock,3)),
+      h('td',null,ins[i.id]=h('input',{type:'number',min:0,step:'any',inputmode:'decimal',style:{width:'120px'},'aria-label':'Cantidad de '+i.name,'data-item':i.id})),h('td',null,i.unit)))))),
+    footer:[h('button',{class:'btn pri',on:{click:()=>{let n=0;for(const id in ins){const v=ins[id].value.trim();if(v==='')continue;const q=+v.replace(',','.');if(!isFinite(q)||q<0)return toast('Cantidad inválida en '+invItem(id).name,'bad')}
+      for(const id in ins){const v=ins[id].value.trim();if(v==='')continue;const q=+v.replace(',','.');const it=invItem(id);stockMove(id,Math.round((q-(it.sinConteo?it.stock:it.stock))*1000)/1000,'ajuste','Conteo de inventario');it.sinConteo=false;n++}
+      audit('conteo de inventario',n+' insumos');mm.close();toast(n+' insumo(s) actualizados','ok');render()}}},'Guardar conteo')]})}
+function printConteo(){printHTML(h('div',null,tHead(),h('h2',null,'CONTEO DE INVENTARIO'),h('div',null,dnice(Date.now())),h('hr'),h('table',null,S.inv.items.map(i=>tRow(i.name,'____ '+i.unit))),h('hr'),h('div',null,'Contó: ____________')))}
 function editInvItem(it){const isNew=!it;it=it||{id:uid('in'),name:'',unit:'unid',stock:0,min:0,alerted:false};
   const n=h('input',{'.value':it.name,maxlength:50}),u=h('select',null,['unid','g','kg','ml','L','porc'].map(x=>h('option',{selected:x===it.unit},x))),s=h('input',{type:'number',min:0,'.value':it.stock,disabled:!isNew}),mn=h('input',{type:'number',min:0,'.value':it.min});
   const mm=modal({title:isNew?'Nuevo insumo':'Editar '+it.name,body:h('div',{class:'grid2'},h('label',{class:'f'},'Nombre',n),h('label',{class:'f'},'Unidad',u),h('label',{class:'f'},'Stock inicial',s),h('label',{class:'f'},'Stock mínimo (alerta)',mn)),
