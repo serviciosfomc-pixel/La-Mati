@@ -167,14 +167,14 @@ function seed(){
   const rec={clasica:R(350,2),pollo:R(350,2,{pollo:80}),mixta:R(350,1,{viena:1}),andina:R(350,1,{chorizo:1,pollo:60}),royal:R(350,1,{pollo:80,huevo:1}),americana:R(350,1,{tocino:40,huevo:1}),francesa:R(350,1,{pollo:80,queso:60}),krispi:R(350,1,{krispi:1}),
     combo1:R(1400,6,{pollo:160,chicha:2}),combo2:R(1400,6,{pollo:160,huevo:2,chicha:2}),chicha1l:{chicha:1},lunes:R(350,2,{chicha:1}),
     'x-queso':{queso:60},'x-chorizo':{chorizo:1},'x-huevo':{huevo:1},'x-arequip':{arequip:100}};
-  return{v:1,rev:6,
+  return{v:1,rev:7,
     cfg:{name:'La Mati',tagline:'Salchipapería · Arequipa',ruc:'20610692096',address:'Arequipa, Perú',phone:'',currency:'S/',igv:18,tips:[0,5,10],ptsPerSol:0.1,ptsRedeemAt:100,ptsRedeemValue:500,
       yapeNumber:'',yapeQR:QR_DEFAULT.yape,plinNumber:'',plinQR:QR_DEFAULT.plin,serieB:'B001',serieF:'F001',corrB:0,corrF:0,paper:58,printWidth:46,printOffset:0,printFont:12,printMono:false,printBold:false,autoPrint:true,printKitchen:false,
       delivery:{Cayma:300,Yanahuara:300,'Cerro Colorado':400,Cercado:250},zones:['Salón','Terraza','Barra'],demoPins:true},
     users:[{id:'u1',name:'Administrador',role:'admin',pin:hashPin('1234')},{id:'u2',name:'Cajero',role:'cajero',pin:hashPin('2222')},{id:'u3',name:'Mesero',role:'mesero',pin:hashPin('3333')},{id:'u4',name:'Cocina',role:'cocina',pin:hashPin('4444')}],
     cats:[{id:'sp',name:'Salchipapas'},{id:'cb',name:'Combos'},{id:'bb',name:'Bebidas'},{id:'ex',name:'Extras'},{id:'pr',name:'Promos'}],
     products,sauces,sauceRules:{plato:{maxCls:3,freeEsp:2,extra:50},combo:{maxCls:3,freeEsp:3,maxEsp:3,extra:0}},
-    tables,orders:[],tickets:[],customers:[],reservations:[],inv:{items:inv,recipes:rec,moves:[]},shifts:[],seq:{order:0,ticket:0},log:[]};
+    tables,orders:[],tickets:[],printJobs:[],customers:[],reservations:[],inv:{items:inv,recipes:rec,moves:[]},shifts:[],seq:{order:0,ticket:0},log:[]};
 }
 function load(){try{const r=localStorage.getItem(KEY);if(r){S=JSON.parse(r);if(!S||!S.cfg)throw 0;migrate();return}}catch(e){}S=seed();saveNow()}
 /* Actualiza datos guardados con versiones anteriores sin pisar cambios hechos por el usuario */
@@ -193,7 +193,9 @@ function migrate(){S.tickets=S.tickets||[];S.rev=S.rev||1;if(S.rev<2){
     S.rev=3;saveNow()}
   if(S.rev<4){if(S.cfg.paper==null)S.cfg.paper=58;if(S.cfg.autoPrint==null)S.cfg.autoPrint=true;if(S.cfg.printKitchen==null)S.cfg.printKitchen=false;S.rev=4;saveNow()}
   if(S.rev<5){const c=S.cfg;if(c.printWidth==null)c.printWidth=c.paper===80?72:46;if(c.printOffset==null)c.printOffset=0;if(c.printFont==null)c.printFont=12;if(c.printMono==null)c.printMono=false;S.rev=5;saveNow()}
-  if(S.rev<6){S.cfg.printBold=false;S.rev=6;saveNow()}}
+  if(S.rev<6){S.cfg.printBold=false;S.rev=6;saveNow()}
+  if(S.rev<7){S.printJobs=S.printJobs||[];S.rev=7;saveNow()}
+  S.printJobs=(S.printJobs||[]).filter(j=>Date.now()-j.at<2*864e5)}
 
 /* ── Catálogo / salsas ── */
 const prod=id=>S.products.find(p=>p.id===id);
@@ -270,7 +272,7 @@ const NUBE=window.__NUBE_TEST||{url:'https://emxpddbfqxudzmqnfigf.supabase.co',k
 const C_SESS='lamati_pos_sesion',C_OUT='lamati_pos_pendientes',C_META='lamati_pos_sync',C_OWNER='lamati_pos_ventana';
 const cloud={on:!!NUBE.url,sess:null,online:false,syncing:false,ready:false,needLogin:false,outbox:[],sent:{},known:{},cursor:'',lastOk:0,err:'',dirty:false,timer:0,kickT:0,diffT:0,applying:false,refreshing:null};
 /* Ajustes que pertenecen a cada equipo (impresora) y no se comparten */
-const LOCAL_CFG=['paper','printWidth','printOffset','printFont','printMono','printBold','autoPrint','printKitchen','corrB','corrF'];
+const LOCAL_CFG=['printHere','paper','printWidth','printOffset','printFont','printMono','printBold','autoPrint','printKitchen','corrB','corrF'];
 const DEL_KINDS=['user','cat','product','sauce','table','order','ticket','customer','reservation','inv_item','recipe','shift'];
 
 function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+s.length.toString(36)}
@@ -308,6 +310,7 @@ function cloudDocs(full){const out=[],now=Date.now(),hot=48*3600e3,add=(k,id,d)=
   S.customers.forEach(c=>add('customer',c.id,c));S.reservations.forEach(r=>add('reservation',r.id,r));
   S.inv.items.forEach(i=>add('inv_item',i.id,i));Object.keys(S.inv.recipes).forEach(k=>add('recipe',k,S.inv.recipes[k]));
   S.inv.moves.forEach(m=>{if(m.id&&(full||!cloud.sent['inv_move|'+m.id]))add('inv_move',m.id,m)});
+  (S.printJobs||[]).forEach(j=>{if(full||now-j.at<hot||!cloud.sent['print_job|'+j.id])add('print_job',j.id,j)});
   S.shifts.forEach(s=>add('shift',s.id,s));S.log.forEach(l=>{if(l.id&&(full||!cloud.sent['log|'+l.id]))add('log',l.id,l)});
   return out}
 function allKeys(){const k=new Set(),a=(p,arr)=>arr.forEach(x=>k.add(p+'|'+x.id));
@@ -337,7 +340,7 @@ async function cloudPull(){const since=cloud.cursor?new Date(new Date(cloud.curs
     applyDoc(r);changed=true}
   if(rows.length&&rows[rows.length-1].updated_at>cloud.cursor)cloud.cursor=rows[rows.length-1].updated_at;
   cloudSaveMeta();if(changed)onRemoteChange()}
-const arrOf=k=>({user:S.users,cat:S.cats,product:S.products,sauce:S.sauces,table:S.tables,order:S.orders,ticket:S.tickets,customer:S.customers,reservation:S.reservations,shift:S.shifts,inv_item:S.inv.items})[k];
+const arrOf=k=>({print_job:S.printJobs,user:S.users,cat:S.cats,product:S.products,sauce:S.sauces,table:S.tables,order:S.orders,ticket:S.tickets,customer:S.customers,reservation:S.reservations,shift:S.shifts,inv_item:S.inv.items})[k];
 function upsertArr(arr,d){const o=arr.find(x=>x.id===d.id);if(o){for(const x of Object.keys(o))delete o[x];Object.assign(o,d)}else arr.push(d)}
 function applyDoc(r){const k=r.kind,id=r.id,d=r.data||{},key=k+'|'+id;cloud.applying=true;
   try{if(r.deleted){if(k==='cfg'||k==='rules'){cloud.sent[key]=docHash(k,k==='cfg'?cfgDoc():S.sauceRules);return} /* la configuración nunca se borra en el equipo */
@@ -355,13 +358,13 @@ function applyDoc(r){const k=r.kind,id=r.id,d=r.data||{},key=k+'|'+id;cloud.appl
       if(k==='order'&&d.num>S.seq.order)S.seq.order=d.num;if(k==='ticket'&&d.num>S.seq.ticket)S.seq.ticket=d.num}}
   finally{cloud.applying=false}}
 function safeToRender(){const a=document.activeElement;return !!cur&&!$('#modals').children.length&&!(a&&a.closest&&a.closest('#main')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!ui.edit}
-function onRemoteChange(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(safeToRender())render();else cloud.dirty=true}
+function onRemoteChange(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(safeToRender())render();else cloud.dirty=true;if(typeof processJobs==='function')setTimeout(processJobs,300)}
 
 /* ── Ciclo de sincronización ── */
 async function cloudTick(){if(!cloud.on||!cloud.sess||!cloud.ready||cloud.syncing)return;cloud.syncing=true;
   try{await cloudPush();await cloudPull();cloud.online=true;cloud.err='';cloud.lastOk=Date.now()}
   catch(e){cloud.online=false;cloud.err=e.message||String(e);if(e.status===401&&!e.session&&cloud.sess){cloud.sess.expires_at=0}}
-  finally{cloud.syncing=false;paintCloud();if(cloud.dirty&&safeToRender()){cloud.dirty=false;render()}}}
+  finally{cloud.syncing=false;paintCloud();if(cloud.dirty&&safeToRender()){cloud.dirty=false;render()}if(typeof processJobs==='function')processJobs()}}
 function cloudLoop(){clearTimeout(cloud.timer);cloudTick().finally(()=>{cloud.timer=setTimeout(cloudLoop,document.hidden?15000:3000)})}
 function cloudKick(){clearTimeout(cloud.kickT);cloud.kickT=setTimeout(()=>cloudTick(),300)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloud.ready)cloudKick()});
@@ -377,7 +380,7 @@ async function cloudFirstSync(){const rows=await fetchRows('1970-01-01T00:00:00Z
   cloud.sent={};cloud.known={};cloud.outbox=[];cloud.cursor='';
   if(hasData){/* la nube manda: este equipo toma los datos compartidos (se conservan sus ajustes de impresora) */
     const local={};LOCAL_CFG.forEach(x=>{if(S&&S.cfg&&S.cfg[x]!==undefined)local[x]=S.cfg[x]});
-    const b=seed();b.users=[];b.cats=[];b.products=[];b.sauces=[];b.tables=[];b.orders=[];b.tickets=[];b.customers=[];b.reservations=[];b.shifts=[];b.log=[];b.inv={items:[],recipes:{},moves:[]};S=b;Object.assign(S.cfg,local);
+    const b=seed();b.users=[];b.cats=[];b.products=[];b.sauces=[];b.tables=[];b.orders=[];b.tickets=[];b.customers=[];b.reservations=[];b.shifts=[];b.log=[];b.printJobs=[];b.inv={items:[],recipes:{},moves:[]};S=b;Object.assign(S.cfg,local);
     for(const r of rows){cloud.known[r.kind+'|'+r.id]=r.updated_at;applyDoc(r)}
     if(rows.length)cloud.cursor=rows[rows.length-1].updated_at;migrate()}
   else{/* nube vacía: este equipo sube sus datos y la inicializa */
@@ -710,14 +713,28 @@ async function finalize(o,mm){const T=totals(o);if(T.due>0)return;
   if(c){const used=o.redeem?Math.round(o.redeem/S.cfg.ptsRedeemValue*S.cfg.ptsRedeemAt):0;const earned=Math.floor(T.net/100*S.cfg.ptsPerSol);c.points=Math.max(0,c.points-used)+earned;c.spent+=T.total;c.visits++;c.last=Date.now();o.pointsEarned=earned;o.pointsUsed=used}
   audit('cobró','#'+o.num+' '+fmt(T.total));mm.close();if(S.cfg.autoPrint)printReceipt(o);toast(`Venta #${o.num} cerrada · ${d.series}-${pad(d.number,6)}`,'ok');ui.orderId=null;go(o.type==='mesa'?'mesas':'pedido')}
 
-/* ── Impresiones (ticket 80 mm) ── */
+/* ── Impresión: aquí o en la ticketera de caja ──
+   Un equipo "imprime aquí" si tiene la ticketera (la PC). Los celulares envían un trabajo de impresión
+   por la nube y la PC lo imprime solo (los iPhone no pueden imprimir en una ticketera USB/Bluetooth). */
+const printsHere=()=>S.cfg.printHere!=null?!!S.cfg.printHere:!/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
+function printOrSend(kind,ref){if(!cloud.on||!cloud.ready||printsHere())return runPrint(kind,ref);
+  S.printJobs.push({id:uid('j'),kind,ref,at:Date.now(),from:cur?cur.name:'',status:'pendiente'});save();toast('Enviado a la ticketera de caja','ok')}
+function runPrint(kind,ref){const o=S.orders.find(x=>x.id===ref),t=S.tickets.find(x=>x.id===ref);
+  if(kind==='precuenta'&&o){printPrecuentaNow(o);return true}if(kind==='comanda'&&t){printComandaNow(t);return true}if(kind==='boleta'&&o&&o.doc&&o.doc.number){printReceiptNow(o);return true}return false}
+const printPrecuenta=o=>printOrSend('precuenta',o.id),printComanda=t=>printOrSend('comanda',t.id),printReceipt=o=>printOrSend('boleta',o.id);
+let jobBusy=false;
+function processJobs(){if(jobBusy||!cloud.on||!cloud.ready||!printsHere()||!S.printJobs)return;
+  const j=S.printJobs.find(x=>x.status==='pendiente'&&Date.now()-x.at<15*60000);if(!j)return;
+  if(!runPrint(j.kind,j.ref)){if(Date.now()-j.at>60000){j.status='error';save()}return} /* el pedido aún no llegó: se reintenta */
+  j.status='impreso';j.done=Date.now();save();jobBusy=true;setTimeout(()=>{jobBusy=false;processJobs()},1800)}
+/* ── Impresiones (ticket) ── */
 function tHead(){return[h('h1',null,S.cfg.name.toUpperCase()),h('div',{style:{textAlign:'center'}},S.cfg.tagline,h('br'),'RUC '+S.cfg.ruc,h('br'),S.cfg.address,S.cfg.phone?[h('br'),'Tel. '+S.cfg.phone]:null),h('hr')]}
 const tRow=(a,b)=>h('tr',{class:/^TOTAL|^DIFERENCIA/.test(a)?'tot':null},h('td',null,a),h('td',{class:'r'},b));
 function itemRows(o){return o.items.map(it=>{const r=sauceRule(it.pid);const ex=r&&it.salsas?Math.max(0,it.salsas.esp.length-r.freeEsp):0;return[tRow(`${it.qty} ${it.name}`,fmt(lineTotal(it))),ex?tRow(`  incl. ${ex*it.qty} salsa(s) especial(es) extra`,''):null]})}
-function printPrecuenta(o){const T=totals(o);printHTML(h('div',null,tHead(),h('h2',null,'PRE-CUENTA'),h('div',null,orderLabel(o)+' · '+dnice(Date.now())),h('hr'),h('table',null,itemRows(o)),h('hr'),
+function printPrecuentaNow(o){const T=totals(o);printHTML(h('div',null,tHead(),h('h2',null,'PRE-CUENTA'),h('div',null,orderLabel(o)+' · '+dnice(Date.now())),h('hr'),h('table',null,itemRows(o)),h('hr'),
   h('table',null,T.disc?tRow('Descuento','-'+fmt(T.disc)):null,T.red?tRow('Canje puntos','-'+fmt(T.red)):null,T.fee?tRow('Delivery',fmt(T.fee)):null,tRow('TOTAL',fmt(T.total))),h('hr'),h('div',{style:{textAlign:'center'}},'Documento no válido como comprobante')))}
-function printComanda(t){printHTML(h('div',null,h('h1',null,'COMANDA #'+t.num),h('div',{style:{textAlign:'center'}},t.label+' · '+tkey(t.at)),h('hr'),t.items.map(i=>h('div',{style:{marginBottom:'6px'}},h('b',{class:'big'},i.qty+' x '+i.name),i.salsas?h('div',null,i.salsas.length?'Salsas: '+i.salsas.join(', '):'Sin salsas'):null,i.note?h('div',null,'>> '+i.note):null))))}
-function printReceipt(o){const T=o.totalsAtClose||totals(o);const d=o.doc;
+function printComandaNow(t){printHTML(h('div',null,h('h1',null,'COMANDA #'+t.num),h('div',{style:{textAlign:'center'}},t.label+' · '+tkey(t.at)),h('hr'),t.items.map(i=>h('div',{style:{marginBottom:'6px'}},h('b',{class:'big'},i.qty+' x '+i.name),i.salsas?h('div',null,i.salsas.length?'Salsas: '+i.salsas.join(', '):'Sin salsas'):null,i.note?h('div',null,'>> '+i.note):null))))}
+function printReceiptNow(o){const T=o.totalsAtClose||totals(o);const d=o.doc;
   printHTML(h('div',null,tHead(),h('h2',null,(d.type==='factura'?'FACTURA':'BOLETA DE VENTA')+' (INTERNA)'),h('div',{style:{textAlign:'center'}},d.series+'-'+pad(d.number,6)),h('div',null,'Fecha: '+dnice(o.paidAt)),h('div',null,orderLabel(o)+' · Atendió: '+o.by),
     d.type==='factura'?h('div',null,'RUC: '+d.ruc,h('br'),d.name):(d.dni||d.name)?h('div',null,'Cliente: '+(d.name||'')+(d.dni?' DNI '+d.dni:'')):null,h('hr'),h('table',null,itemRows(o)),h('hr'),
     h('table',null,tRow('Subtotal',fmt(T.sub)),T.disc?tRow('Descuento','-'+fmt(T.disc)):null,T.red?tRow('Canje puntos','-'+fmt(T.red)):null,T.fee?tRow('Delivery',fmt(T.fee)):null,tRow('Op. gravada',fmt(T.base)),tRow(`IGV ${S.cfg.igv}%`,fmt(T.igv)),T.tip?tRow('Propina',fmt(T.tip)):null,tRow('TOTAL',fmt(T.total))),h('hr'),
@@ -876,7 +893,7 @@ function cfgPrn(m){const c=S.cfg;const chk=(k,lab)=>h('label',{class:'row'},h('i
     h('label',{class:'f',style:{margin:'10px 0'}},'Ancho del papel',h('select',{id:'cfg-paper',on:{change:e=>{c.paper=+e.target.value;c.printWidth=c.paper===80?72:46;save();toast('Ancho de papel: '+c.paper+' mm','ok');render()}}},[58,80].map(w=>h('option',{value:w,selected:c.paper===w},w+' mm'+(w===58?' (HOP-H58)':''))))),
     h('div',{class:'grid3',style:{marginBottom:'10px'}},...[['printWidth','Ancho impreso (mm)',30,80,0.5],['printOffset','Margen izquierdo (mm)',0,10,0.5],['printFont','Tamaño de letra (px)',9,18,0.5]].map(([k,l,mn,mx,st])=>h('label',{class:'f'},l,h('input',{type:'number',min:mn,max:mx,step:st,'.value':c[k],id:'cfg-'+k,on:{change:e=>{const v=+e.target.value;if(v>=mn&&v<=mx){c[k]=v;save()}else{toast(`${l}: entre ${mn} y ${mx}`,'bad');e.target.value=c[k]}}}})))),
     chk('printBold','Todo el ticket en negrita (más oscuro). Desmarcado = solo títulos y TOTAL en negrita'),chk('printMono','Usar letra de máquina (Courier). Desmarcado = Arial negrita, más nítida en térmica'),
-    chk('autoPrint','Imprimir el comprobante automáticamente al cobrar'),chk('printKitchen','Imprimir la comanda automáticamente al enviar a cocina'),
+    h('label',{class:'row',style:{marginBottom:'8px'}},h('input',{type:'checkbox','.checked':printsHere(),id:'cfg-printHere',style:{width:'auto',minHeight:0},on:{change:e=>{c.printHere=e.target.checked;save();toast(c.printHere?'Este equipo imprimirá los tickets':'Este equipo enviará sus tickets a la ticketera de caja','ok')}}}),h('b',null,'Este equipo tiene la ticketera'),' (los celulares envían aquí sus pre-cuentas y comandas)'),chk('autoPrint','Imprimir el comprobante automáticamente al cobrar'),chk('printKitchen','Imprimir la comanda automáticamente al enviar a cocina'),
     h('div',{class:'row',style:{marginTop:'14px'}},h('button',{class:'btn pri',id:'btn-print-test',on:{click:printTest}},'🖨 Imprimir ticket de prueba')),
     h('p',{class:'muted',style:{marginTop:'12px',fontSize:'.85rem'}},'En el cuadro de impresión de Chrome: elija la ticketera, márgenes "Ninguno", escala 100 % y desactive "Encabezados y pies de página". Si se corta el borde derecho, baje el ancho impreso; si el texto sale pálido, suba el tamaño de letra o la densidad en las preferencias de la impresora. La HOP-H58 no corta el papel: el ticket deja un espacio al final para cortarlo a mano.')))}
 function printTest(){printHTML(h('div',null,tHead(),h('h2',null,'TICKET DE PRUEBA'),h('div',null,dnice(Date.now())),h('hr'),
