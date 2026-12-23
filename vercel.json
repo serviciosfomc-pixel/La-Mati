@@ -39,7 +39,7 @@
       ]
     },
     {
-      "source": "/pos/:path*",
+      "source": "/pos(/.*)?",
       "headers": [
         {
           "key": "Content-Security-Policy",
