@@ -249,13 +249,13 @@ function seed(){
   z('Salón','M',[2,2,4,4,4,6],20,20,6,3);z('Terraza','T',[4,4,2],20,20,3,3);z('Barra','B',[1],20,20,4,4);
   const inv=invHoja(sauces);
   const rec=clone(REC_HOJA);
-  return{v:1,rev:8,
+  return{v:1,rev:9,
     cfg:{name:'La Mati',tagline:'Salchipapería · Arequipa',ruc:'20610692096',address:'Arequipa, Perú',phone:'',currency:'S/',igv:18,tips:[0,5,10],ptsPerSol:0.1,ptsRedeemAt:100,ptsRedeemValue:500,
       yapeNumber:'',yapeQR:QR_DEFAULT.yape,plinNumber:'',plinQR:QR_DEFAULT.plin,serieB:'B001',serieF:'F001',corrB:0,corrF:0,paper:58,printWidth:46,printOffset:0,printFont:12,printMono:false,printBold:false,autoPrint:true,printKitchen:false,
       delivery:{Cayma:300,Yanahuara:300,'Cerro Colorado':400,Cercado:250},zones:['Salón','Terraza','Barra'],demoPins:true},
     users:[{id:'u1',name:'Administrador',role:'admin',pin:hashPin('1234')},{id:'u2',name:'Cajero',role:'cajero',pin:hashPin('2222')},{id:'u3',name:'Mesero',role:'mesero',pin:hashPin('3333')},{id:'u4',name:'Cocina',role:'cocina',pin:hashPin('4444')}],
     cats:[{id:'sp',name:'Salchipapas'},{id:'cb',name:'Combos'},{id:'bb',name:'Bebidas'},{id:'ex',name:'Extras'},{id:'pr',name:'Promos'}],
-    products,sauces,sauceRules:{plato:{maxCls:3,freeEsp:2,extra:50},combo:{maxCls:3,freeEsp:3,maxEsp:3,extra:0}},
+    products,sauces,sauceRules:{plato:{maxCls:3,freeEsp:3,extra:50},combo:{maxCls:3,freeEsp:3,maxEsp:3,extra:0}},
     tables,orders:[],tickets:[],printJobs:[],customers:[],reservations:[],inv:{items:inv,recipes:rec,moves:[]},shifts:[],seq:{order:0,ticket:0},log:[]};
 }
 function load(){try{const r=localStorage.getItem(KEY);if(r){S=JSON.parse(r);if(!S||!S.cfg)throw 0;migrate();return}}catch(e){}S=seed();saveNow()}
@@ -277,6 +277,7 @@ function migrate(){S.tickets=S.tickets||[];S.rev=S.rev||1;if(S.rev<2){
   if(S.rev<5){const c=S.cfg;if(c.printWidth==null)c.printWidth=c.paper===80?72:46;if(c.printOffset==null)c.printOffset=0;if(c.printFont==null)c.printFont=12;if(c.printMono==null)c.printMono=false;S.rev=5;saveNow()}
   if(S.rev<6){S.cfg.printBold=false;S.rev=6;saveNow()}
   if(S.rev<7){S.printJobs=S.printJobs||[];S.rev=7;saveNow()}
+  if(S.rev<9){if(S.sauceRules&&S.sauceRules.plato&&S.sauceRules.plato.freeEsp===2)S.sauceRules.plato.freeEsp=3;S.rev=9;saveNow()} /* 3 salsas especiales gratis por plato */
   if(S.rev<8){if(!S.inv.items.some(i=>i.id.startsWith('i_'))){S.inv.items=invHoja(S.sauces);const r=clone(REC_HOJA);for(const p of S.products)if(!(p.id in r))r[p.id]=S.inv.recipes[p.id]&&Object.keys(S.inv.recipes[p.id]).every(k=>k.startsWith('i_'))?S.inv.recipes[p.id]:{};S.inv.recipes=r}S.rev=8;saveNow()}
   S.printJobs=(S.printJobs||[]).filter(j=>Date.now()-j.at<2*864e5);
   if(S.inv.items.some(i=>i.id.startsWith('i_'))&&S.inv.items.some(i=>VIEJOS_INV.test(i.id))){S.inv.items=S.inv.items.filter(i=>!VIEJOS_INV.test(i.id));saveNow()}} /* limpia insumos viejos que hayan quedado */

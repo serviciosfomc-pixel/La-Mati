@@ -73,7 +73,7 @@
       };
 
       const FREE_CLASICAS   = 3;
-      const FREE_ESPECIALES = 2;
+      const FREE_ESPECIALES = 3;
       const EXTRA_ESPECIAL  = 0.50;
 
       // Reglas de salsas según el producto
